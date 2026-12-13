@@ -1,71 +1,106 @@
 const std = @import("std");
-const Io = std.Io;
 
-const secretome = @import("secretome");
+const SignalP = struct {
+    id: u16,
+    nn_cutpos: u8,
+    nn_vote: u4,
+    hmm_cutpos: u8,
+    hmm_prob: f32,
+};
+
+const Proteome = struct {
+    headers: [][]const u8,
+    sequences: [][]const u8,
+    signalp: []?SignalP,
+};
 
 pub fn main(init: std.process.Init) !void {
-    // Prints to stderr, unbuffered, ignoring potential errors.
-    std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
+    const io = init.io;
+//    const allocator = init.gpa;
 
-    // This is appropriate for anything that lives as long as the process.
-    const arena: std.mem.Allocator = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
 
-    // Accessing command line arguments:
-    const args = try init.minimal.args.toSlice(arena);
-    for (args) |arg| {
-        std.log.info("arg: {s}", .{arg});
+    if (args.len != 3) {
+        std.debug.print("Usage: {s} <proteome.fa> <signalp.tab>\n", .{args[0]});
+        return;
+    }
+    const proteome = args[1];
+    const signalp = args[2];
+
+    {
+    const number_of_sequences = try countSequences(io, proteome);
+    std.debug.print("Number of sequences: {d}\n", .{number_of_sequences});
+    }
+{
+    const number_of_sequences = try countSequences2(io, proteome);
+    std.debug.print("Number of sequences2: {d}\n", .{number_of_sequences});
+}
+    const secreted = try countSecreted(io, signalp);
+    std.debug.print("Secreted: {d}\n", .{secreted});    
+
+    
+
+}
+
+fn countSecreted(io: std.Io, filename: []const u8) !u16 {
+    const file = try std.Io.Dir.cwd().openFile(io, filename, .{});
+    defer file.close(io);
+
+    var count: u16 = 0;
+    var buffer: [128]u8 = undefined;
+    var file_reader = file.reader(io, &buffer);
+
+    while (try file_reader.interface.takeDelimiter('\n')) |line| {
+        if (line.len == 0) {
+            continue;
+        }
+        if (line[0] == '#') {
+            continue;
+        }
+        count += 1;
     }
 
-    // In order to do I/O operations need an `Io` instance.
-    const io = init.io;
-
-    // Stdout is for the actual output of your application, for example if you
-    // are implementing gzip, then only the compressed bytes should be sent to
-    // stdout, not any debugging messages.
-    var stdout_buffer: [1024]u8 = undefined;
-    var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
-    const stdout_writer = &stdout_file_writer.interface;
-
-    try secretome.printAnotherMessage(stdout_writer);
-
-    try stdout_writer.flush(); // Don't forget to flush!
+    return count;
 }
 
-test "simple test" {
-    const gpa = std.testing.allocator;
-    var list: std.ArrayList(i32) = .empty;
-    defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
-    try list.append(gpa, 42);
-    try std.testing.expectEqual(@as(i32, 42), list.pop());
+fn countSequences2(io: std.Io, filename: []const u8) !u16 {
+    const file = try std.Io.Dir.cwd().openFile(io, filename, .{});
+    defer file.close(io);
+
+    var count: u16 = 0;
+    var buffer: [1024 * 16]u8 = undefined;
+    var file_reader = file.reader(io, &buffer);
+
+    // throw away the blank one at the start
+    std.debug.print("{?s}\n", .{try file_reader.interface.takeDelimiter('>')});
+    while (try file_reader.interface.takeDelimiter('>')) |_| {
+        count += 1;
+    }
+
+    return count;
 }
 
-test "fuzz example" {
-    try std.testing.fuzz({}, testOne, .{});
-}
+fn countSequences(io: std.Io, filename: []const u8) !u16 {
+    const file = try std.Io.Dir.cwd().openFile(io, filename, .{});
+    defer file.close(io);
 
-fn testOne(context: void, smith: *std.testing.Smith) !void {
-    _ = context;
-    // Try passing `--fuzz` to `zig build test` and see if it manages to fail this test case!
+    var count: u16 = 0;
+    var buffer: [1024]u8 = undefined;
 
-    const gpa = std.testing.allocator;
-    var list: std.ArrayList(u8) = .empty;
-    defer list.deinit(gpa);
-    while (!smith.eos()) switch (smith.value(enum { add_data, dup_data })) {
-        .add_data => {
-            const slice = try list.addManyAsSlice(gpa, smith.value(u4));
-            smith.bytes(slice);
-        },
-        .dup_data => {
-            if (list.items.len == 0) continue;
-            if (list.items.len > std.math.maxInt(u32)) return error.SkipZigTest;
-            const len = smith.valueRangeAtMost(u32, 1, @min(32, list.items.len));
-            const off = smith.valueRangeAtMost(u32, 0, @intCast(list.items.len - len));
-            try list.appendSlice(gpa, list.items[off..][0..len]);
-            try std.testing.expectEqualSlices(
-                u8,
-                list.items[off..][0..len],
-                list.items[list.items.len - len ..],
-            );
-        },
-    };
+    while (true) {
+        const n = file.readStreaming(io, &.{&buffer}) catch |err| {
+            if (err == error.EndOfStream) break;
+            return err;
+        };
+        if (n == 0) break;
+
+        var i: u16 = 0;
+        while (i < n) : (i += 1) {
+            if (buffer[i] == '>') {
+                count += 1;
+            }
+        }
+//        std.debug.print("n: {d}\n", .{n});
+    }
+    return count;
 }
