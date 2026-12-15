@@ -38,8 +38,29 @@ pub fn main(init: std.process.Init) !void {
     const secreted = try countSecreted(io, signalp);
     std.debug.print("Secreted: {d}\n", .{secreted});    
 
+    try parseSecreted(io, signalp);
     
 
+}
+
+fn parseSecreted(io: std.Io, filename: []const u8) !void {
+    const file = try std.Io.Dir.cwd().openFile(io, filename, .{});
+    defer file.close(io);
+    var buffer: [128]u8 = undefined;
+    var file_reader = file.reader(io, &buffer);
+
+    while (try file_reader.interface.takeDelimiter('\n')) |line| {
+        if (line[0] == '#') continue;
+        var fields = std.mem.splitScalar(u8, line, '\t');
+        const sp = SignalP {
+             .id = try std.fmt.parseInt(u16, fields.next().?, 10),
+             .nn_cutpos = try std.fmt.parseInt(u8, fields.next().?, 10),
+             .nn_vote = try std.fmt.parseInt(u4, fields.next().?, 10),
+             .hmm_cutpos = try std.fmt.parseInt(u8, fields.next().?, 10),
+             .hmm_prob = try std.fmt.parseFloat(f32, fields.next().?),
+        };
+        std.debug.print("{}\n", .{sp});
+    }
 }
 
 fn countSecreted(io: std.Io, filename: []const u8) !u16 {
