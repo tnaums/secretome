@@ -5,8 +5,8 @@
     .fingerprint = 0x50177c05bb3b8c93,
     .dependencies = .{
         .fasta = .{
-            .url = "git+https://github.com/tnaums/fasta#2520b805635bf13a8cf041b8a91bc05c64411391",
-            .hash = "fasta-0.0.0-NNn2tsmnAAB5_cx0tufcLm2uacaDTBRCffjPYTo4I7Iy",            
+            .url = "git+https://github.com/tnaums/fasta#c72b495d67988f03f9d7da66e675b5b5834f3696",
+            .hash = "fasta-0.0.0-NNn2tlCoAAAGD7SxMur3P-GbtqP--FILsaXAC2sDYsgQ",
             .branch = "main",
         },
     },
