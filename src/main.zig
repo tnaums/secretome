@@ -8,15 +8,12 @@ const SignalP = struct {
     hmm_prob: f32,
 };
 
-const Proteome = struct {
-    headers: [][]const u8,
-    sequences: [][]const u8,
-    signalp: []?SignalP,
-};
+const SignalPArray = std.MultiArrayList(SignalP);
+
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-//    const allocator = init.gpa;
+    const allocator = init.gpa;
 
     const args = try init.minimal.args.toSlice(init.arena.allocator());
 
@@ -31,21 +28,31 @@ pub fn main(init: std.process.Init) !void {
     const number_of_sequences = try countSequences(io, proteome);
     std.debug.print("Number of sequences: {d}\n", .{number_of_sequences});
     }
-{
+    
+    {
     const number_of_sequences = try countSequences2(io, proteome);
     std.debug.print("Number of sequences2: {d}\n", .{number_of_sequences});
-}
+    }
     const secreted = try countSecreted(io, signalp);
     std.debug.print("Secreted: {d}\n", .{secreted});    
 
-    try parseSecreted(io, signalp);
+    var spa = try parseSecreted(io, allocator, signalp);
+    defer spa.deinit(allocator);
     
+    for (spa.items(.id), spa.items(.nn_cutpos)) |id, pos| {
+        std.debug.print("{d}: {d}\n", .{ id, pos });
+    }    
 
 }
 
-fn parseSecreted(io: std.Io, filename: []const u8) !void {
+fn parseSecreted(io: std.Io, allocator: std.mem.Allocator, filename: []const u8) !SignalPArray {
     const file = try std.Io.Dir.cwd().openFile(io, filename, .{});
     defer file.close(io);
+
+    //    var sps: std.MultiArrayList(SignalP)=.empty;
+    var sps: SignalPArray =.empty;
+    errdefer sps.deinit(allocator);
+
     var buffer: [128]u8 = undefined;
     var file_reader = file.reader(io, &buffer);
 
@@ -59,8 +66,9 @@ fn parseSecreted(io: std.Io, filename: []const u8) !void {
              .hmm_cutpos = try std.fmt.parseInt(u8, fields.next().?, 10),
              .hmm_prob = try std.fmt.parseFloat(f32, fields.next().?),
         };
-        std.debug.print("{}\n", .{sp});
+        try sps.append(allocator, sp);
     }
+    return sps;
 }
 
 fn countSecreted(io: std.Io, filename: []const u8) !u16 {
