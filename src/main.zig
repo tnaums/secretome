@@ -25,25 +25,24 @@ pub fn main(init: std.process.Init) !void {
     const proteome = args[1];
     const signalp = args[2];
 
+    var write_buffer: [1024]u8 = undefined;
+    var stdout_impl = std.Io.File.stdout().writer(io, &write_buffer);
+    const stdout = &stdout_impl.interface;
+    
     {
     const number_of_sequences = try countSequences(io, proteome);
     std.debug.print("Number of sequences: {d}\n", .{number_of_sequences});
     }
-    
-    {
-    const number_of_sequences = try countSequences2(io, proteome);
-    std.debug.print("Number of sequences2: {d}\n", .{number_of_sequences});
-    }
+
     const secreted = try countSecreted(io, signalp);
     std.debug.print("Secreted: {d}\n", .{secreted});    
 
+    var count_secreted: u16 = 0;
+    var count_alt: u16 = 0;
+    
     var spa = try parseSecreted(io, allocator, signalp);
     defer spa.deinit(allocator);
     
-    for (spa.items(.id), spa.items(.nn_cutpos)) |id, pos| {
-        std.debug.print("{d}: {d}\n", .{ id, pos });
-    }    
-
     // Parse proteins from proteome and store as slice of Protein types. Index should be
     // one less than identifier.
     const proteome_file = try std.Io.Dir.cwd().openFile(io, proteome, .{});
@@ -58,7 +57,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
 
-    var storage: [17]fasta.Protein = undefined;
+    var storage: [4]fasta.Protein = undefined;
     var queue: std.Io.Queue(fasta.Protein) = .init(&storage);
     var producer_task = try io.concurrent(fasta.parseProtein, .{ io, allocator, &queue, proteome_file });
     defer producer_task.cancel(io) catch {};
@@ -78,15 +77,19 @@ pub fn main(init: std.process.Init) !void {
         defer allocator.free(new_header);
         const secreted_protein = try fasta.Protein.init(allocator, new_header, full_length.sequence[pos1 - 1..]);
         defer secreted_protein.deinit(allocator);
-        std.debug.print("{f}{f}\n", .{ full_length, secreted_protein });
+        try stdout.print("{f}{f}", .{ full_length, secreted_protein });
+        count_secreted += 1;
         if (pos1 != pos2) {
             const new_header2 = try std.fmt.allocPrint(allocator, "{s}|secreted_alt", .{full_length.header});
             defer allocator.free(new_header2);            
             const secreted_protein2 = try fasta.Protein.init(allocator, new_header2, full_length.sequence[pos2 - 1..]);
             defer secreted_protein2.deinit(allocator);
-            std.debug.print("-----\n{f}\n-----\n", .{ secreted_protein2 });            
+//            std.debug.print("-----\n{f}\n-----\n", .{ secreted_protein2 });
+            try stdout.print("{f}", .{secreted_protein2});
+            count_alt += 1;
         }
     }
+    std.debug.print("Printed {d} secreted proteins with {d} alternate start sites.\n", .{ count_secreted, count_alt });
 }
 
 fn parseSecreted(io: std.Io, allocator: std.mem.Allocator, filename: []const u8) !SignalPArray {
