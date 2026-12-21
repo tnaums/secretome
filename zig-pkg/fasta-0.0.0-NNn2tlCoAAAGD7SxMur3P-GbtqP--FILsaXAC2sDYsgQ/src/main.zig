@@ -91,13 +91,12 @@ pub fn main(init: std.process.Init) !void {
                 const isValid: bool = validateDNA(myDNA);
                 const elapsed2 = t_start2.durationTo(std.Io.Timestamp.now(init.io, .awake)).toMicroseconds();
                 std.debug.print("Validation took {d} μS\n", .{elapsed2});
-                                                    
+
                 if (isValid) {
                     std.debug.print("DNA sequence validated.\n", .{});
                 } else {
                     std.debug.print("DNA sequence is invalid.\n", .{});
                 }
-                
             }
             const elapsed = t_start.durationTo(std.Io.Timestamp.now(init.io, .awake)).toMilliseconds();
             const elapsedPrint = try std.fmt.allocPrint(init.gpa, "elapsed time: {d} mS\n", .{elapsed});
@@ -113,18 +112,14 @@ pub fn main(init: std.process.Init) !void {
     const finalTally = try std.fmt.allocPrint(init.gpa, "Created {d} Fasta objects\n", .{counter});
     defer init.gpa.free(finalTally);
     try stdout.writeStreamingAll(init.io, finalTally);
-
-
-
 }
-
 
 // This is a work in progress...
 fn validateDNA(dna: fasta.DNA) bool {
     const VSize = std.simd.suggestVectorLength(u8).?;
     const Vector = @Vector(VSize, u8);
     const Bitmask = std.meta.Int(.unsigned, VSize);
-    
+
     const adenines: Vector = @splat('A');
     const cytosines: Vector = @splat('C');
     const guanines: Vector = @splat('G');
@@ -138,12 +133,12 @@ fn validateDNA(dna: fasta.DNA) bool {
         const c = v == cytosines;
         const g = v == guanines;
         const t = v == thymidines;
-        
+
         const maskA: Bitmask = @bitCast(a);
         const maskC: Bitmask = @bitCast(c);
         const maskG: Bitmask = @bitCast(g);
         const maskT: Bitmask = @bitCast(t);
-        
+
         const total = @popCount(maskA) + @popCount(maskC) + @popCount(maskG) + @popCount(maskT);
         if (total != 32) return false;
     }
@@ -162,7 +157,7 @@ fn validateDNA(dna: fasta.DNA) bool {
 
 // This is a work in progress...
 fn validateDNA2(dna: fasta.DNA) bool {
-    var i: usize = 0;    
+    var i: usize = 0;
     while (i < dna.sequence.len) : (i += 1) {
         const a = dna.sequence[i] == 'A';
         const c = dna.sequence[i] == 'C';

@@ -143,7 +143,6 @@ pub const DNA = struct {
         self.translation = try self.translate(allocator);
     }
 
-
     pub fn printOrfs(self: *DNA, allocator: std.mem.Allocator, io: Io, file: Io.File, cutoff: ?usize) !void {
         var filter: usize = undefined;
         if (cutoff) |value| {
