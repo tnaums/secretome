@@ -1,12 +1,12 @@
 .{
     .name = .secretome,
-    .version = "0.1.0",
-    .minimum_zig_version = "0.16.0",
+    .version = "0.1.1",
+    .minimum_zig_version = "0.17.1",
     .fingerprint = 0x50177c05bb3b8c93,
     .dependencies = .{
         .fasta = .{
-            .url = "git+https://github.com/tnaums/fasta#c72b495d67988f03f9d7da66e675b5b5834f3696",
-            .hash = "fasta-0.0.0-NNn2tlCoAAAGD7SxMur3P-GbtqP--FILsaXAC2sDYsgQ",
+            .url = "git+https://github.com/tnaums/fasta#f0b91e9ea64ad031591be9b684f8c6d5322f3b82",
+            .hash = "fasta-0.1.0-NNn2tpOqAACiCNXjBw3lBDg5Z42axCIYWXZ-IQtC2HA8",
             .branch = "main",
         },
     },

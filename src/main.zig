@@ -67,7 +67,8 @@ pub fn main(init: std.process.Init) !void {
         }
         const myProteinIdentifier = captured.items[2];
         const idNumber = try std.fmt.parseInt(u32, myProteinIdentifier, 10);
-        const idEnum: ProteinIdentifier = @enumFromInt(idNumber);
+//        const idEnum: ProteinIdentifier = @enumFromInt(idNumber);
+        const idEnum: ProteinIdentifier = @fromBackingInt(@intCast(idNumber));        
         //        try stdout.print("{d}\n", .{idNumber});
         //        try stdout.print("{}\n", .{idEnum});
         if (plasmids.get(idEnum)) |value| {
@@ -117,7 +118,8 @@ fn parseSecreted(io: std.Io, allocator: std.mem.Allocator, filename: []const u8)
             .hmm_cutpos = try std.fmt.parseInt(u8, fields.next().?, 10),
             .hmm_prob = try std.fmt.parseFloat(f32, fields.next().?),
         };
-        try sps.put(allocator, @enumFromInt(sp.id), sp);
+//        try sps.put(allocator, @enumFromInt(sp.id), sp);
+        try sps.put(allocator, @fromBackingInt(@intCast(sp.id)), sp);        
     }
 
     return sps;
